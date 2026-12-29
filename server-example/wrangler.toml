@@ -1,0 +1,6 @@
+name = "cardnews-ai-proxy"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+[vars]
+ALLOWED_ORIGIN = "https://계정이름.github.io"
+# 비밀 변수는 여기에 쓰지 말고:  npx wrangler secret put ANTHROPIC_API_KEY  /  npx wrangler secret put ACCESS_CODE
