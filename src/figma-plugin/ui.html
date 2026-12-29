@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><style>
+body{margin:0;padding:20px;font:14px/1.5 "Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#1d1d1d;display:grid;gap:14px;align-content:start}
+p,ul{margin:0}ul{padding-left:18px}.mute{color:#6a6467;font-size:12.5px}
+button{font:inherit;font-weight:600;border:0;border-radius:6px;padding:10px 14px;background:#cf0f45;color:#fff;cursor:pointer}button:disabled{opacity:.4}
+label{display:flex;gap:8px;align-items:flex-start}#out{border-top:1px solid #ddd7d9;padding-top:12px;display:grid;gap:8px;max-height:200px;overflow:auto}#out:empty{display:none}.err{color:#b3161b}
+</style></head><body>
+<p>편집기에서 받은 ZIP을 풀고 <b>카드뉴스_Figma.json</b>을 고르세요. 여러 건을 묶은 ZIP이면 <b>가져올 파일</b> 폴더의 파일을 모두 고르세요(⌘A).</p>
+<input id="f" type="file" accept=".json,application/json" multiple aria-label="카드뉴스_Figma.json">
+<label><input id="other" type="checkbox"><span>고신고딕이 없으면 다른 글꼴로 가져오기 <span class="mute">(모양이 달라집니다)</span></span></label>
+<label><input id="link" type="checkbox" checked><span>이 파일에서 쓰던 텍스트 스타일·색 연결하기 <span class="mute">(값이 같은 것만)</span></span></label>
+<label><input id="make" type="checkbox"><span>맞는 스타일이 없으면 새로 만들기 <span class="mute">(‘카드뉴스/…’ 이름으로 이 파일에 추가)</span></span></label>
+<button id="go" disabled>가져오기</button>
+<p class="mute">지금 열린 페이지에 새 카드를 추가합니다. 있던 요소는 바꾸지 않습니다. 취소하려면 가져온 뒤 실행 취소를 누르세요.</p>
+<div id="out" role="status"></div>
+<script>
+var data = null, queue = [], at = 0, sum = null, $ = function (i) { return document.getElementById(i); };
+function say(list, err) { $('out').replaceChildren.apply($('out'), list.map(function (t) { var p = document.createElement('p'); p.textContent = t; if (err) p.className = 'err'; return p; })); }
+function styleText(s) { return !s ? [] : [s.used.length ? '연결한 스타일·색: ' + s.used.join(', ') : '이 파일에서 값이 같은 텍스트 스타일·색을 찾지 못했습니다.'].concat(s.missed.length ? ['스타일 없이 값으로 넣은 것: ' + s.missed.join(', ')] : []); }
+$('link').onchange = function () { $('make').disabled = !$('link').checked; };
+async function read(f) { var d = JSON.parse(await f.text()); if (d.format !== 'kunews-cardnews-figma') throw new Error('형식'); return d; }
+var pickNo = 0;
+$('f').onchange = async function (e) {
+  var fs = Array.prototype.slice.call(e.target.files), no = ++pickNo, list = [], lines = [], bad = [], n = 0; data = null; queue = []; $('go').disabled = true; if (!fs.length) return;
+  fs.sort(function (a, b) { return a.name.normalize('NFC') < b.name.normalize('NFC') ? -1 : 1; });
+  for (var i = 0; i < fs.length; i++) { try { var d = await read(fs[i]); if (no !== pickNo) return; if (fs.length === 1) data = d; list.push({ file: fs[i], name: d.label || d.name }); lines.push('‘' + (d.label || d.name) + '’ 카드 ' + d.cards.length + '장'); n += d.cards.length; } catch (x) { if (no !== pickNo) return; bad.push(fs[i].name.normalize('NFC')); } }
+  if (!list.length) return say(['카드뉴스 편집기에서 내보낸 JSON 파일이 아닙니다.'], true);
+  queue = list; $('go').disabled = false; say((list.length > 1 ? ['카드뉴스 ' + list.length + '건, 카드 ' + n + '장'] : []).concat(lines, bad.map(function (b) { return '제외한 파일: ' + b; })));
+};
+var head = function () { return queue.length > 1 ? [(at + 1) + ' / ' + queue.length + '건: ' + queue[at].name] : []; };
+$('go').onclick = function () { $('go').disabled = $('f').disabled = true; at = 0; sum = { made: 0, total: 0, failed: [], notes: [], used: {}, missed: {}, styles: false }; send(); };
+/** 여러 건이면 하나가 끝난 다음 다음 것을 보낸다. 큰 파일을 한꺼번에 메모리에 올리지 않는다 */
+function next() {
+  data = null; if (++at < queue.length) return send(); $('go').disabled = $('f').disabled = false; if (queue.length < 2) return;
+  say(['카드뉴스 ' + queue.length + '건, 카드 ' + sum.total + '장 중 ' + sum.made + '장을 가져왔습니다.'].concat(sum.failed.map(function (t) { return '실패: ' + t; }), sum.notes.length ? ['확인할 것 ' + sum.notes.length + '건'].concat(sum.notes) : sum.made ? ['글자와 줄바꿈이 편집기와 같습니다.'] : [], sum.styles ? styleText({ used: Object.keys(sum.used), missed: Object.keys(sum.missed) }) : []));
+}
+async function send() {
+  say(head().concat(['가져오는 중…'])); try { if (!data) data = await read(queue[at].file); } catch (x) { if (queue.length < 2) { say(['파일을 다시 읽지 못했습니다. 다시 골라 주세요.'], true); $('go').disabled = $('f').disabled = false; return; } sum.failed.push(queue[at].name + ': 파일을 읽지 못했습니다.'); return next(); }
+  var images = {}, slim = Object.assign({}, data); delete slim.images;
+  for (var k in data.images) { var s = atob(data.images[k].data), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); images[k] = u; }
+  parent.postMessage({ pluginMessage: { type: 'import', data: slim, images: images, allowOther: $('other').checked, link: $('link').checked, make: $('link').checked && $('make').checked } }, '*');
+};
+onmessage = function (e) {
+  var m = e.data.pluginMessage; if (!m) return;
+  if (m.type === 'scan') say(head().concat(['이 파일의 텍스트 스타일과 색을 찾는 중…']));
+  if (m.type === 'step') say(head().concat([m.n + '장 중 ' + m.i + '장째 만드는 중…']));
+  if (queue.length > 1 && sum && (m.type === 'error' || m.type === 'done')) {
+    var who = queue[at].name; if (m.type === 'error') sum.failed.push(who + ': ' + m.message); else { sum.made += m.made; sum.total += m.total; m.failed.forEach(function (t) { sum.failed.push(who + ' ' + t); }); m.notes.forEach(function (t) { sum.notes.push(who + ' ' + t); }); if (m.styles) { sum.styles = true; m.styles.used.forEach(function (t) { sum.used[t.replace(/ \d+곳$/, '')] = 1; }); m.styles.missed.forEach(function (t) { sum.missed[t] = 1; }); } }
+    return next();
+  }
+  if (m.type === 'error') { say([m.message], true); $('go').disabled = $('f').disabled = false; }
+  if (m.type === 'done') { $('go').disabled = $('f').disabled = false; say([m.total + '장 중 ' + m.made + '장을 가져왔습니다.'].concat(m.failed.map(function (t) { return '실패: ' + t; }), m.notes.length ? ['확인할 것 ' + m.notes.length + '건'].concat(m.notes) : ['글자와 줄바꿈이 편집기와 같습니다.'], styleText(m.styles))); }
+};
+</script></body></html>
