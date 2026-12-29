@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>고대신문 카드뉴스 편집기</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<header class="top">
+  <h1>카드뉴스 편집기</h1>
+  <nav aria-label="작업 단계">
+    <button data-view="source"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></svg><span>원고·사진</span></button><button data-view="cards"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h11v15H8zM8 6H5v15h11v-3"/></svg><span>카드 편집</span></button><button data-view="export"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg><span>검토·내보내기</span></button>
+  </nav>
+  <div class="tools">
+    <span id="saved" class="mute" title="이 브라우저에 저장됩니다. 다른 곳에서 이어서 하려면 ‘작업 저장’으로 파일을 받으세요"></span>
+    <button id="undo" class="quiet" aria-label="실행 취소" title="실행 취소 (⌘/Ctrl+Z)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5.5 5.5 0 010 11h-3"/></svg></button><button id="redo" class="quiet" aria-label="다시 실행" title="다시 실행 (⌘/Ctrl+Shift+Z)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5l4 4-4 4M20 9H10a5.5 5.5 0 000 11h3"/></svg></button>
+    <button id="lib" title="저장한 카드뉴스를 모아 보고 한꺼번에 내려받습니다">보관함</button><button id="save" title="보관함에 넣고, 다른 컴퓨터에서도 열 수 있는 파일로 받습니다">작업 저장</button>
+    <details class="menu"><summary>더보기</summary><div><button id="lib2">보관함</button><button id="open">작업 열기</button><button id="design">디자인 설정(색·로고)</button></div></details>
+  </div>
+</header>
+<div id="banner" role="alert" hidden></div>
+<main id="view"><p class="pad">글꼴을 불러오는 중입니다…</p></main>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<input id="f-doc" type="file" accept=".hwp,.hwpx,.txt" hidden>
+<input id="f-photo" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple hidden>
+<input id="f-project" type="file" accept=".zip" hidden>
+<input id="f-library" type="file" accept=".zip" multiple hidden>
+<input id="f-logo" type="file" accept="image/png,image/svg+xml,image/webp" hidden>
+<noscript>이 도구는 JavaScript가 필요합니다.</noscript>
+<script type="module" src="./src/app.js"></script>
+</body>
+</html>
